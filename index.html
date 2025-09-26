@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Ahorro de Agua</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm & Soothing -->
+    <!-- Application Structure Plan: The SPA is designed as an interactive dashboard. A prominent header section contains the main calculator, showing total potential monthly savings. Below, a responsive grid displays 8 cards, each representing a water-saving tip. Each card has a toggle switch. Activating a switch adds that tip's savings to the main calculator and updates a bar chart that visually compares the impact of each selected habit. This task-oriented design was chosen to make the data personal and engaging, allowing users to immediately see the consequence of their actions, which is more impactful than a static list. -->
+    <!-- Visualization & Content Choices: 
+        - Tip Data -> Goal: Inform/Interact -> Presentation: Interactive Card with Toggle -> Interaction: User toggles the habit on/off -> Justification: Allows users to build their own saving plan and see personalized results. Implemented with HTML/CSS/JS.
+        - Aggregated Savings -> Goal: Inform/Compare -> Presentation: Dynamic Bar Chart -> Interaction: Chart updates in real-time based on toggled tips -> Justification: Provides a clear, immediate visual comparison of which habits have the most significant impact, aiding comprehension and motivation. Implemented with Chart.js on a Canvas element.
+        - Total Savings -> Goal: Inform -> Presentation: Large Number Display -> Interaction: Number updates in real-time -> Justification: Serves as the primary feedback mechanism, providing a clear and motivating summary of the user's potential savings. Implemented with HTML/JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F7F7F7;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .toggle-checkbox:checked {
+            background-color: #4A90E2;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #4A90E2;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-2">Calculadora de Ahorro de Agua 💧</h1>
+            <p class="text-lg text-gray-600">Calculado para 1 persona. Descubre tu ahorro potencial al mes.</p>
+        </header>
+
+        <main>
+            <section class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-12 text-center">
+                <h2 class="text-2xl font-semibold mb-2">Tu Ahorro Mensual Potencial</h2>
+                <div>
+                    <span id="total-savings" class="text-6xl md:text-7xl font-bold text-[#4A90E2]">0</span>
+                    <span class="text-2xl font-semibold text-gray-700">litros</span>
+                </div>
+                <p class="text-gray-500 mt-2">Activa los hábitos que quieres adoptar para ver tu impacto.</p>
+                <div class="chart-container mt-6">
+                    <canvas id="savingsChart"></canvas>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="text-3xl font-bold text-center mb-8">8 Tips para Empezar a Ahorrar Hoy</h2>
+                <div id="tips-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                </div>
+            </section>
+        </main>
+        
+        <footer class="text-center mt-12 py-6 border-t">
+            <p class="text-gray-500">Pequeños cambios, gran impacto. ¡Cada gota cuenta!</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const tipsData = [
+            {
+                id: 'tip1',
+                icon: '🚿',
+                title: 'Cierra la Llave',
+                description: 'Al cepillarte los dientes o lavarte las manos, no dejes correr el agua. Tiempo estimado por día 2 minutos.',
+                savings: 500 
+            },
+            {
+                id: 'tip2',
+                icon: '⏰',
+                title: 'Ducha Inteligente',
+                description: 'Reducir el tiempo de ducha (de 15 a 10 min de grifo abierto) ahorra 30%. Capta el agua fría inicial en una cubeta, para maximixar el ahorro.',
+                savings: 1120 
+            },
+            {
+                id: 'tip3',
+                icon: '🔎',
+                title: 'Revisa Fugas',
+                description: 'Reparar una gotera pequeña de regadera, lavabo, llave. Con un gasto aproximado de 0.2 litros/hora.',
+                savings: 200 
+            },
+            {
+                id: 'tip4',
+                icon: '🚽',
+                title: 'Usa el Inodoro Correctamente',
+                description: 'Evitar una descarga innecesaria al día, considerando inodoro de 15 L/descarga.',
+                savings: 420 
+            },
+            {
+                id: 'tip5',
+                icon: '🥣',
+                title: 'Lava Frutas en un Tazón',
+                description: 'Reutilizar 15 litros de agua por semana de la limpieza de alimentos para regar.',
+                savings: 60 
+            },
+            {
+                id: 'tip6',
+                icon: '🧺',
+                title: 'Carga Completa en Lavadora',
+                description: 'Ahorro basado en evitar una carga incompleta por semana (Lavadora de 100 L/carga).',
+                savings: 400 
+            },
+            {
+                id: 'tip7',
+                icon: '🧼',
+                title: 'Reutiliza Agua de Limpieza',
+                description: 'Reutilizar 50 litros por semana (agua de piso o frutas) para limpieza de inodoro o patios.',
+                savings: 600 
+            },
+            {
+                id: 'tip8',
+                icon: '☀️',
+                title: 'Riego Inteligente',
+                description: 'Regar en la noche o mañana reduce la pérdida por evaporación en un 30%. Considerando 10 lt/día',
+                savings: 300 
+            }
+        ];
+
+        const tipsGrid = document.getElementById('tips-grid');
+        const totalSavingsEl = document.getElementById('total-savings');
+        let totalSavings = 0;
+        const activeTips = new Map();
+
+        const ctx = document.getElementById('savingsChart').getContext('2d');
+        const savingsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Ahorro mensual (litros)',
+                    data: [],
+                    backgroundColor: '#4A90E2',
+                    borderColor: '#357ABD',
+                    borderWidth: 1,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#E5E7EB',
+                        }
+                    },
+                    x: {
+                       grid: {
+                            display: false,
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                let label = item.chart.data.labels[item.dataIndex];
+                                if (Array.isArray(label)) {
+                                  return label.join(' ');
+                                } else {
+                                  return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        function updateChart() {
+            const labels = [];
+            const data = [];
+            const sortedTips = Array.from(activeTips.values()).sort((a, b) => b.savings - a.savings);
+            
+            sortedTips.forEach(tip => {
+                labels.push(tip.title);
+                data.push(tip.savings);
+            });
+
+            savingsChart.data.labels = labels;
+            savingsChart.data.datasets[0].data = data;
+            savingsChart.update();
+        }
+
+        function updateTotalSavings() {
+            totalSavings = Array.from(activeTips.values()).reduce((sum, tip) => sum + tip.savings, 0);
+            totalSavingsEl.innerText = totalSavings.toLocaleString('es-MX');
+        }
+
+        tipsData.forEach(tip => {
+            const card = document.createElement('article');
+            card.className = 'bg-white rounded-2xl shadow-md p-6 flex flex-col items-center text-center transition-transform transform hover:scale-105';
+            
+            card.innerHTML = `
+                <div class="text-4xl mb-4">${tip.icon}</div>
+                <h3 class="font-bold text-lg mb-2">${tip.title}</h3>
+                <p class="text-gray-600 text-sm mb-4 flex-grow">${tip.description}</p>
+                <div class="flex items-center">
+                    <span class="text-sm font-semibold mr-3">Adoptar hábito</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" name="${tip.id}" id="${tip.id}" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                        <label for="${tip.id}" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                    </div>
+                </div>
+            `;
+            
+            tipsGrid.appendChild(card);
+            
+            const toggle = document.getElementById(tip.id);
+            toggle.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    activeTips.set(tip.id, tip);
+                } else {
+                    activeTips.delete(tip.id);
+                }
+                updateTotalSavings();
+                updateChart();
+            });
+        });
+    </script>
+
+</body>
+</html>
